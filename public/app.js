@@ -307,7 +307,11 @@ cf.onsubmit=async e=>{e.preventDefault();const raw=$("capt").value.trim();if(!ra
 /* ---------- navegación ---------- */
 const VIEWS=["hoy","hablar","prox","cierre","notas","correo"];
 function show(v,push){if(!VIEWS.includes(v))v="hoy";document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===v));document.querySelectorAll(".view").forEach(x=>x.hidden=x.id!=="v-"+v);cf.hidden=v==="cierre"||v==="hablar"||v==="notas";window.scrollTo(0,0);if(push&&location.hash!=="#"+v)history.replaceState(null,"","#"+v);if(v==="correo"){renderAcc();if(!mails.length)loadMail()}}
-function route(){const h=location.hash.slice(1);if(h==="nueva"){show("hoy");$("capt").focus();return}show(h||"hoy")}
+let pendingShare=false;
+function route(){const h=location.hash.slice(1);
+ if(/^compartir=/.test(h)){let t="";try{t=decodeURIComponent(h.slice(10).replace(/\+/g," "))}catch(e){t=h.slice(10)}history.replaceState(null,"","#hablar");show("hablar");
+  t=t.trim().slice(0,4000);if(t){addText("Esto me llegó por mensaje, saca las tareas: "+t);pendingShare=true;if(sample&&!org)organize()}return}
+ if(h==="nueva"){show("hoy");$("capt").focus();return}show(h||"hoy")}
 window.addEventListener("hashchange",route);
 
 document.addEventListener("click",async e=>{
@@ -483,6 +487,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();
  if(ready&&!dailyRan)daily();
  if(mcp&&!$("v-correo").hidden&&!mails.length)loadMail();
  try{sample=await claude.use("sample")}catch(e){}
+ if(pendingShare&&sample&&!org)organize();
  try{dict=await claude.use("dictation")}catch(e){}
  if(dict){$("micb").hidden=false;$("iosHint").hidden=true;
   $("ideaMic").hidden=false;$("ideaHint").hidden=true;
