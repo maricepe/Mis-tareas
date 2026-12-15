@@ -1,8 +1,8 @@
 // Proyecto de Firebase de Mariana. Estos datos no son secretos: solo identifican el proyecto.
-// authDomain apunta al mismo dominio de la app para que el inicio de sesión funcione bien en iPhone.
+// authDomain: el dominio de Firebase que maneja el inicio de sesión con Google.
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyA31xsUFcVYkYLfkF7WbBHw0_XiCwX81y8",
-  authDomain: "mis-tareas-9881c.web.app",
+  authDomain: "mis-tareas-9881c.firebaseapp.com",
   projectId: "mis-tareas-9881c",
   storageBucket: "mis-tareas-9881c.firebasestorage.app",
   messagingSenderId: "740728522249",
