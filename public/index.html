@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis tareas">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis tareas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cercano, rápido, como una libreta que llevas en el bolsillo
+   IDEA: la misma agenda crema de "Mis finanzas", ahora como lista del día
+   PICTURE: una barra para escribir arriba y la lista de hoy ordenada por hora
+   COLOUR and TYPE: crema #fbf8f3, blanco, menta/verde, rosa, ámbar, cielo; Plus Jakarta Sans
+   LAYOUT: escribir > hoy > próximos > notas > correo; navegación abajo en el celular */
+:root{color-scheme:light;--bg:#fbf8f3;--card:#fff;--ink:#1f2a25;--mute:#66706b;--line:#e8e2d8;--mint:#dff3e8;--green:#1c8c5e;--greenk:#156b48;--pink:#ffe4ec;--pinkk:#a5325a;--amb:#fff0d4;--ambk:#8a5a00;--sky:#e3eefc;--skyk:#2b5aa0;--lil:#efe6fb;--lilk:#6a3fa8;--red:#c23b3b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{padding:22px 0 6px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.2;margin:0;font-weight:800}
+.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,3vw,22px);margin:14px 0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;border-radius:999px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.go{background:var(--green);border-color:var(--green);color:#fff}
+button.sm,.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+button.ghost{background:transparent}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+/* captura */
+form.cap{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:12px;margin:12px 0;box-shadow:0 6px 20px rgba(60,50,30,.06)}
+.capline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.capline input{font-size:17px;border-radius:14px;min-height:50px}
+.capline button{min-height:50px;padding:8px 20px}
+.guess{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:0}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--mint);color:var(--greenk)}
+.types{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.types button{min-height:38px;padding:4px 12px;font-size:14px;font-weight:600}
+.types button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.more[hidden]{display:none}
+.linkb{background:none;border:0;color:var(--greenk);font-weight:700;font-size:14px;min-height:36px;padding:4px 2px;text-decoration:underline;text-underline-offset:3px}
+/* lista */
+.list{list-style:none;margin:0;padding:0}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.chk{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid #c9c2b5;background:#fff;margin-top:1px;flex:none}
+.chk[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.chk[aria-pressed="true"]::after{content:"✓";font-size:16px}
+.tt{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.task.done .tt{text-decoration:line-through;color:var(--mute);font-weight:600}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:13px;color:var(--mute);align-items:center}
+.ty{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px}
+.ty.med{background:var(--pink);color:var(--pinkk)}.ty.call{background:var(--sky);color:var(--skyk)}.ty.meet{background:var(--lil);color:var(--lilk)}.ty.todo{background:var(--mint);color:var(--greenk)}.ty.mail{background:var(--amb);color:var(--ambk)}
+.time{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.time.late{color:var(--red)}
+.bell{font-size:12px;font-weight:700;color:var(--greenk)}
+.bell.off{color:var(--mute)}
+.tact{display:flex;gap:0}
+.tact button{min-height:36px;min-width:36px;padding:2px 8px;border:0;background:transparent;color:var(--mute);font-size:18px}
+.grp{font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 2px}
+.grp:first-child{margin-top:0}
+.empty{color:var(--mute);padding:12px 0;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{border-radius:16px;padding:10px 12px;background:var(--mint)}
+.stat:nth-child(2){background:var(--amb)}.stat:nth-child(3){background:var(--sky)}
+.stat b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.stat span{font-size:13px;font-weight:600;color:#3e4a44}
+.tip{background:var(--amb);color:var(--ambk);border-radius:16px;padding:12px 14px;font-size:15px;font-weight:500}
+.tip b{font-weight:800}
+.tip ol{margin:6px 0 0;padding-inline-start:20px}
+.sync{font-size:14px;color:var(--mute)}
+.sync.ok::before{content:"● ";color:var(--green)}
+.sync.bad::before{content:"● ";color:var(--red)}
+.banner{background:var(--amb);color:var(--ambk);padding:10px 14px;border-radius:14px;margin:12px 0;font-weight:600;font-size:15px}
+.banner[hidden]{display:none}
+/* notas */
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.note{background:#fffdf6;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.note small{color:var(--mute);font-size:12px}
+.note .row{justify-content:space-between}
+/* correo */
+.mail{padding:12px 0;border-bottom:1px solid var(--line)}
+.mail:last-child{border:0}
+.mail .from{font-size:13px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.mail .subj{font-weight:700;overflow-wrap:anywhere}
+.mail .snip{font-size:14px;color:var(--mute);margin:2px 0 8px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mail.unread .subj::before{content:"● ";color:var(--green)}
+/* tabs */
+nav.tabs{position:fixed;inset-inline:0;bottom:0;background:rgba(251,248,243,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px max(2vw,8px) calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{border:0;background:transparent;flex-direction:column;gap:0;font-size:12px;font-weight:700;color:var(--mute);min-height:54px;border-radius:14px;padding:4px}
+nav.tabs button span{font-size:21px;line-height:1.1}
+nav.tabs button[aria-selected="true"]{color:var(--greenk);background:var(--mint)}
+.view[hidden]{display:none}
+dialog{border:0;border-radius:22px;padding:20px;max-width:520px;width:calc(100% - 24px);color:var(--ink)}
+dialog::backdrop{background:rgba(30,40,35,.35)}
+dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+dialog .full{grid-column:1/-1}
+#toast{position:fixed;inset-inline:0;bottom:calc(84px + env(safe-area-inset-bottom));margin:auto;width:max-content;max-width:calc(100% - 24px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:15px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:6}
+#toast.on{opacity:1;pointer-events:auto}
+#toast button{background:transparent;color:#fff;border-color:#fff;min-height:32px;padding:2px 12px}
+@media (max-width:520px){.more,dialog form{grid-template-columns:minmax(0,1fr)}.stat b{font-size:18px;white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.now{background:#fff6e6;border:1px solid #f1dcb0;border-radius:22px;padding:clamp(14px,3vw,22px);margin:14px 0}
+.now[hidden]{display:none}
+.ask{padding:12px 0;border-bottom:1px solid #f1dcb0}
+.ask:last-child{border:0}
+.ask .tt{font-size:17px}
+.ask .row{margin-top:8px}
+.ask .row button{flex:1 1 auto}
+.carry{font-size:12px;font-weight:700;color:var(--pinkk)}
+.big{font-size:clamp(34px,9vw,52px);font-weight:800;line-height:1}
+.meter{height:14px;background:#f0ece4;border-radius:999px;overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;background:var(--green);border-radius:999px}
+.advice{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.advice li{background:var(--sky);color:#1d3f73;border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600}
+.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.set{grid-template-columns:minmax(0,1fr)}}
+nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+nav.tabs button{font-size:11px}
+.talk textarea{min-height:200px;font-size:17px;border-radius:16px;line-height:1.5}
+.mic{width:100%;min-height:64px;font-size:18px;background:var(--pink);border-color:#f3c3d3;color:var(--pinkk)}
+.mic[aria-pressed="true"]{background:var(--pinkk);color:#fff;border-color:var(--pinkk)}
+.hint{background:var(--sky);color:#1d3f73;border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600;margin:10px 0}
+.hint[hidden]{display:none}
+.out h3{font-size:16px;margin:14px 0 4px;display:flex;justify-content:space-between;align-items:center}
+.oi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.oi input[type=checkbox]{width:22px;height:22px;min-height:22px;margin-top:2px;accent-color:var(--green)}
+.oi .tt{font-size:15px}
+.kind{font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 6px}
+.note.idea{background:#f6f1fd;border-color:#e3d6f7}.note.res{background:#fff4f6;border-color:#f6d3de}
+.to{font-size:11px;font-weight:700;color:var(--skyk);background:var(--sky);border-radius:999px;padding:1px 7px}
+
+/* ===== Negro minimalista (15 dic): igual a la grabadora ===== */
+:root{color-scheme:dark;--bg:#000;--card:#0b0b0b;--ink:#f2f2f2;--mute:#7c7c7c;--line:#1f1f1f;--mint:#0f1a14;--green:#f2f2f2;--greenk:#cfcfcf;--pink:#1d1013;--pinkk:#ff6b81;--amb:#17130a;--ambk:#e3b85c;--sky:#0c1320;--skyk:#8fb4ff;--lil:#151020;--lilk:#b79cff;--red:#ff453a}
+html{background:#000}
+body{background:#000;color:var(--ink);font-family:"Inter",system-ui,-apple-system,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:15px;font-weight:600}
+.sub{font-size:13px}
+section.card{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 0;margin:0}
+button,.btn{font-weight:500;font-size:13px;min-height:34px;padding:6px 14px;background:transparent;border-color:var(--line);color:var(--ink)}
+button.go{background:var(--ink);border-color:var(--ink);color:#000}
+button.sm,.btn.sm{min-height:30px;padding:4px 12px;font-size:12px}
+input,select,textarea{background:#0f0f0f;border-color:var(--line);color:var(--ink);font-size:16px;border-radius:10px}
+label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:500}
+form.cap{background:#0b0b0b;border:1px solid var(--line);box-shadow:none;border-radius:16px}
+.capline input{min-height:44px;font-size:16px;background:transparent;border:0;padding-left:4px}
+.capline input:focus{outline:0}
+.capline button{min-height:38px;padding:6px 16px}
+.types button{min-height:30px;font-size:12px;font-weight:500}
+.types button[aria-pressed="true"]{background:var(--ink);color:#000;border-color:var(--ink)}
+.pill{background:#151515;color:#cfcfcf;font-weight:500}
+.linkb{color:var(--mute);font-weight:500;font-size:12px;text-decoration:none}
+.chk{width:22px;height:22px;min-height:22px;border:1.5px solid #444;background:transparent}
+.chk[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#000}
+.chk[aria-pressed="true"]::after{font-size:12px}
+.tt{font-weight:500;font-size:15px}
+.task{border-color:var(--line)}
+.ty{background:#151515!important;font-weight:500}
+.ty.med{color:var(--pinkk)}.ty.call{color:var(--skyk)}.ty.meet{color:var(--lilk)}.ty.todo{color:#cfcfcf}.ty.mail{color:var(--ambk)}
+.time{color:var(--ink);font-weight:600}
+.bell{color:#9a9a9a;font-weight:500}
+.tact button{color:#555;font-size:15px;min-height:30px}
+.grp,.kind{color:var(--mute);font-weight:500;font-size:11px}
+.stat{background:#0f0f0f!important;border:1px solid var(--line);border-radius:12px}
+.stat b{font-weight:500;font-size:22px}
+.stat span{color:var(--mute);font-weight:500;font-size:11px}
+.tip{background:#0f0f0f;color:#bdbdbd;font-size:13px;border:1px solid var(--line)}
+.tip b{color:var(--ink);font-weight:600}
+.now{background:#0b0b0b;border:1px solid #2a2a2a;border-radius:16px}
+.ask{border-color:var(--line)}
+.carry{color:var(--pinkk);font-weight:500}
+.meter{background:#151515;height:6px}.meter i{background:var(--ink)}
+.big{font-weight:300}
+.advice li{background:#0f0f0f;color:#d6d6d6;border:1px solid var(--line);font-weight:400;font-size:14px}
+.note,.note.idea,.note.res{background:#0b0b0b;border-color:var(--line)}
+.note.idea{border-left:2px solid var(--lilk)}.note.res{border-left:2px solid var(--pinkk)}
+.mail{border-color:var(--line)}
+.to{background:#151515;color:var(--skyk)}
+.banner{background:#17130a;color:var(--ambk);font-weight:500;font-size:13px}
+.sync{font-size:12px}
+nav.tabs{background:rgba(0,0,0,.92);border-top:1px solid var(--line)}
+nav.tabs button{color:#666;font-weight:500;min-height:48px}
+nav.tabs button span{font-size:17px;filter:grayscale(1)}
+nav.tabs button[aria-selected="true"]{background:transparent;color:var(--ink)}
+nav.tabs button[aria-selected="true"] span{filter:none}
+dialog{background:#0b0b0b;color:var(--ink);border:1px solid var(--line)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+#toast{background:#1c1c1e;font-weight:500;font-size:13px}
+.mic{background:var(--ink);color:#000;border-color:var(--ink);min-height:44px;font-size:14px}
+.mic[aria-pressed="true"]{background:var(--red);color:#fff;border-color:var(--red)}
+.hint{background:#0f0f0f;color:#bdbdbd;font-weight:400;font-size:13px;border:1px solid var(--line)}
+.oi{border-color:var(--line)}
+.talk textarea{background:transparent;border:0;padding:4px 0}
+:focus-visible{outline-color:var(--ink)}
+
+/* ===== Negro con colores vivos (15 dic) ===== */
+:root{--lime:#c8f560;--hot:#ff4d8d;--blue:#3d8bff;--vio:#a66bff;--orange:#ff9f1c;--cyan:#2ee6d6}
+button.go{background:var(--lime);border-color:var(--lime);color:#000;font-weight:600}
+h1{background:linear-gradient(90deg,#fff 40%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.capline button{background:var(--lime);border-color:var(--lime);color:#000}
+.types button[data-ty="todo"]{color:var(--lime)}.types button[data-ty="med"]{color:var(--hot)}.types button[data-ty="call"]{color:var(--blue)}.types button[data-ty="meet"]{color:var(--vio)}.types button[data-ty="note"]{color:var(--orange)}
+.types button[data-ty="todo"][aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:#000}
+.types button[data-ty="med"][aria-pressed="true"]{background:var(--hot);border-color:var(--hot);color:#000}
+.types button[data-ty="call"][aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#000}
+.types button[data-ty="meet"][aria-pressed="true"]{background:var(--vio);border-color:var(--vio);color:#000}
+.types button[data-ty="note"][aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#000}
+.pill{background:rgba(200,245,96,.12);color:var(--lime)}
+.ty{font-weight:600}
+.ty.med{background:var(--hot)!important;color:#000}.ty.call{background:var(--blue)!important;color:#000}.ty.meet{background:var(--vio)!important;color:#000}.ty.todo{background:var(--lime)!important;color:#000}.ty.mail{background:var(--orange)!important;color:#000}
+.task{position:relative}
+.chk{border-color:#555}
+.chk[aria-pressed="true"]{background:var(--lime);border-color:var(--lime)}
+.time{color:var(--cyan)}
+.time.late{color:var(--hot)}
+.bell{color:var(--lime)}
+.bell.off{color:#666}
+.carry{color:var(--orange)}
+.stat{border:0!important}
+.stat:nth-child(1){background:rgba(200,245,96,.14)!important}.stat:nth-child(1) b{color:var(--lime)}
+.stat:nth-child(2){background:rgba(255,77,141,.14)!important}.stat:nth-child(2) b{color:var(--hot)}
+.stat:nth-child(3){background:rgba(61,139,255,.14)!important}.stat:nth-child(3) b{color:var(--blue)}
+.now{border:1px solid var(--hot);background:linear-gradient(180deg,rgba(255,77,141,.12),rgba(255,77,141,.02))}
+.now h2{color:var(--hot)}
+.ask .row button[data-snooze]{border-color:var(--orange);color:var(--orange)}
+.ask .row button[data-tmr]{border-color:#333;color:#cfcfcf}
+.meter{background:#1a1a1a}.meter i{background:linear-gradient(90deg,var(--lime),var(--cyan))}
+.big{color:var(--lime);font-weight:500}
+.advice li{border-left:3px solid var(--blue)}
+.note.idea{border-left:3px solid var(--vio)}.note.res{border-left:3px solid var(--hot)}
+.kind{color:#bdbdbd}
+nav.tabs button span{filter:none;opacity:.55}
+nav.tabs button[aria-selected="true"]{color:var(--lime)}
+nav.tabs button[aria-selected="true"] span{opacity:1}
+.sync.ok::before{color:var(--lime)}
+.mic{background:var(--hot);border-color:var(--hot);color:#000;font-weight:600}
+.to{background:rgba(61,139,255,.15);color:var(--blue)}
+#toast{background:var(--lime);color:#000}
+:focus-visible{outline-color:var(--lime)}
+/* cuentas de correo + ideas por voz */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:30px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;background:#0d0d0d;border:1px solid #262626;color:#bdbdbd}
+.chip[aria-pressed="true"]{color:#000;background:var(--ac,#c8f560);border-color:var(--ac,#c8f560)}
+.chip:not([aria-pressed="true"])[style]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ac);margin-right:6px;vertical-align:1px}
+.chip b{font-weight:700;opacity:.7;margin-left:4px}
+.acc{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;color:#000;background:var(--ac,#c8f560)}
+.accs{margin:4px 0 10px;border:1px solid #1f1f1f;border-radius:14px;padding:4px 12px}
+.accs summary{cursor:pointer;font-size:13px;font-weight:600;color:#bdbdbd;padding:8px 0;list-style:none}
+.accs summary::-webkit-details-marker{display:none}
+.ar{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #1a1a1a}
+.ar i{width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.ar .n{font-weight:600;font-size:14px}.ar .e{font-size:12px;color:#8a8a8a;overflow-wrap:anywhere}
+.ar .st{font-size:11px;font-weight:600;color:#8a8a8a}.ar .st.ok{color:#c8f560}.ar .st.no{color:#ff9f1c}
+.accf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:6px;margin:8px 0 4px}
+.accf input{min-height:36px;font-size:14px}
+.steps{font-size:13px;color:#a8a8a8;margin:8px 0 6px;padding-left:18px;line-height:1.5}
+.ideaBox textarea{min-height:110px}
+</style></head>
+<body>
+<div class="wrap">
+<header class="top">
+ <h1 id="hi">Mis tareas</h1>
+ <p class="sub" id="today">Hoy</p>
+</header>
+<p class="banner" id="banner" hidden></p>
+
+<form class="cap" id="cap" autocomplete="off">
+ <div class="capline">
+  <input id="capt" name="t" placeholder="Ej: grabar contenido de Tyrion a las 2pm" aria-label="¿Qué tienes que hacer?" required>
+  <button class="go" id="capb">Anotar</button>
+ </div>
+ <div class="guess" id="guess" aria-live="polite"></div>
+ <div class="types" role="group" aria-label="Tipo">
+  <button type="button" data-ty="todo" aria-pressed="true">✓ Tarea</button>
+  <button type="button" data-ty="med" aria-pressed="false">💊 Medicamento</button>
+  <button type="button" data-ty="call" aria-pressed="false">📞 Llamada</button>
+  <button type="button" data-ty="meet" aria-pressed="false">👥 Reunión</button>
+  <button type="button" data-ty="note" aria-pressed="false">📝 Nota</button>
+ </div>
+ <button type="button" class="linkb" id="moreb" aria-expanded="false">Elegir día, hora y cuánto tiempo te das</button>
+ <div class="more" id="more" hidden>
+  <label>Día<input type="date" name="date"></label>
+  <label>Hora<input type="time" name="time"></label>
+  <label>Tiempo para hacerlo<select name="dur"><option value="">Automático</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option><option value="0">No preguntarme</option></select></label>
+  <label>Se repite<select name="repeat"><option value="none">No se repite</option><option value="daily">Todos los días</option><option value="weekdays">Lunes a viernes</option><option value="weekly">Cada semana</option></select></label>
+  <label class="full" style="grid-column:1/-1">Primer aviso<select name="remind"><option value="0">A la hora exacta</option><option value="5">5 min antes</option><option value="10">10 min antes</option><option value="30">30 min antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></label>
+ </div>
+</form>
+
+<!-- HOY -->
+<div class="view" id="v-hoy">
+ <section class="now" id="nowCard" aria-labelledby="nowt">
+  <div class="head"><h2 id="nowt">¿Ya lo hiciste?</h2><span class="sync" id="nowSub"></span></div>
+  <div id="nowList"></div>
+ </section>
+ <section class="card" aria-labelledby="ht">
+  <div class="head"><h2 id="ht">Hoy</h2><span class="sync" id="gsync">Google Calendar</span></div>
+  <ul class="list" id="todayList"></ul>
+  <div class="stats"><div class="stat"><b id="sDone">0</b><span>hechas hoy</span></div><div class="stat"><b id="sLeft">0</b><span>te faltan</span></div><div class="stat"><b id="sNext">—</b><span>lo siguiente</span></div></div>
+ </section>
+ <section class="card" aria-labelledby="st">
+  <div class="head"><h2 id="st">Cuando puedas</h2><span class="sync">sin día ni hora</span></div>
+  <ul class="list" id="loose"></ul>
+ </section>
+ <section class="card" id="setup" aria-labelledby="sut">
+  <div class="head"><h2 id="sut">Para que de verdad te suene</h2><button class="sm ghost" id="hideSetup">Ya lo hice</button></div>
+  <div class="tip">
+   <b>Así te persigue la app:</b> a la hora de cada tarea te llega un aviso de Google Calendar. Cuando se acaba el tiempo que te diste (3 horas si no dices nada), te llega otro: "¿Ya hiciste…?". Tocas el aviso, abres la app y eliges <b>Ya lo hice</b>, <b>Avísame en 2 h</b> o <b>Mañana</b>. A las 7:30 am te avisa que planees el día y a las 8 pm te manda el cierre.
+   <ol><li>Instala Google Calendar en el iPhone y activa su sonido en Ajustes, Notificaciones.</li>
+   <li><b>Medicamentos:</b> un aviso de calendario se puede ignorar. Para que suene como alarma, créalos también en Recordatorios del iPhone con la opción <b>Urgente</b> (iOS 26.2 o más nuevo).</li></ol>
+  </div>
+ </section>
+</div>
+
+<!-- PROXIMAS -->
+<div class="view" id="v-prox" hidden>
+ <section class="card" aria-labelledby="pt"><div class="head"><h2 id="pt">Próximos días</h2></div><div id="upcoming"></div></section>
+ <section class="card" aria-labelledby="rt"><div class="head"><h2 id="rt">Se repiten</h2></div><ul class="list" id="repeating"></ul></section>
+ <section class="card" aria-labelledby="dt"><div class="head"><h2 id="dt">Hechas</h2><button class="sm ghost" id="clearDone">Borrar las hechas</button></div><ul class="list" id="doneList"></ul></section>
+</div>
+
+<!-- HABLAR -->
+<div class="view talk" id="v-hablar" hidden>
+ <section class="card" aria-labelledby="tkt">
+  <div class="head"><h2 id="tkt">Háblame</h2><span class="sync">Agrega, tacha, borra o cambia con tu voz</span></div>
+  <button class="mic" id="micb" aria-pressed="false" hidden>🎙️ Empezar a hablar</button>
+  <p class="hint" id="iosHint">Para grabar con buena transcripción pon tu clave gratis de Groq en Ajustes ⚙︎. Mientras tanto puedes dictar con el micrófono 🎤 del teclado. Habla como me hablas a mí. Puedes agregar ("agrega llamar a mi mamá a las 4"), tachar ("ya me tomé las vitaminas"), quitar ("borra lo de XTB"), mover ("pasa el ejercicio para mañana") o cambiar horas. Luego toca Hacer lo que dije.</p>
+  <label style="margin-top:8px">Lo que vas diciendo<textarea id="talkt" placeholder="Ej: mañana tengo reunión con Tyrion Labs a las 10, tengo que grabar el contenido del reto, se me ocurrió hacer un video sobre cómo uso Claude, y no sé si renovar Canva…"></textarea></label>
+  <div class="row" style="margin-top:10px"><button class="go" id="orgb">✨ Hacer lo que dije</button><button class="ghost sm" id="talkClear">Borrar</button></div>
+  <p class="sub" id="orgInfo" style="margin-top:8px"></p>
+ </section>
+ <section class="card out" id="outCard" hidden aria-labelledby="ot">
+  <div class="head"><h2 id="ot">Así lo entendí</h2><span class="sync">Quita lo que no va con la ✕</span></div>
+  <p class="sub" id="outSum" style="margin:0"></p>
+  <div id="outList"></div>
+  <div class="row" style="margin-top:14px"><button class="go" id="saveOut">Hacer todo</button><button class="ghost sm" id="discardOut">Descartar</button></div>
+ </section>
+</div>
+
+<!-- CIERRE -->
+<div class="view" id="v-cierre" hidden>
+ <section class="card" aria-labelledby="ct">
+  <div class="head"><h2 id="ct">Tu día de hoy</h2><span class="sync" id="cDate"></span></div>
+  <div class="big" id="cBig">0 de 0</div>
+  <div class="meter"><i id="cMeter" style="width:0"></i></div>
+  <p class="sub" id="cLine" style="margin:0"></p>
+  <p class="grp">Lo que hiciste</p><ul class="list" id="cDone"></ul>
+  <p class="grp">Lo que no lograste</p><ul class="list" id="cMiss"></ul>
+  <div class="row" style="margin-top:10px"><button class="go" id="allTomorrow">Pasar todo lo pendiente a mañana</button></div>
+ </section>
+ <section class="card" aria-labelledby="qt">
+  <div class="head"><h2 id="qt">Qué cambiar</h2></div>
+  <ul class="advice" id="advice"></ul>
+  <label style="margin-top:12px">Mañana voy a…<textarea id="dayNote" placeholder="Ej: hacer primero el contenido, antes de abrir Instagram"></textarea></label>
+ </section>
+ <section class="card" aria-labelledby="sett">
+  <div class="head"><h2 id="sett">Ajustes</h2></div>
+  <div class="set">
+   <label>Aviso para planear el día<input type="time" id="cfgMorning"></label>
+   <label>Cierre del día<input type="time" id="cfgNight"></label>
+   <label>Si no lo he hecho, avisarme en<select id="cfgSnooze"><option value="30">30 min</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="180">3 horas</option></select></label>
+  </div>
+ </section>
+</div>
+
+<!-- NOTAS -->
+<div class="view talk ideaBox" id="v-notas" hidden>
+ <section class="card" aria-labelledby="it">
+  <div class="head"><h2 id="it">Habla tus ideas</h2><span class="sync">Todo queda aquí en Ideas</span></div>
+  <button class="mic" id="ideaMic" aria-pressed="false" hidden>🎙️ Grabar idea</button>
+  <p class="hint" id="ideaHint">Pon tu clave gratis de Groq en Ajustes ⚙︎ para grabar aquí, o dicta con el micrófono 🎤 del teclado. Puedes soltar varias ideas seguidas, yo las separo.</p>
+  <label style="margin-top:8px">Tus ideas<textarea id="ideat" placeholder="Ej: hacer un reel de cómo organizo mi día con Claude, probar un carrusel de antes y después, y no sé si cobrar por las asesorías…"></textarea></label>
+  <div class="row" style="margin-top:10px"><button class="go" id="ideab">💡 Guardar en Ideas</button><button class="ghost sm" id="ideaClear">Borrar</button></div>
+  <p class="sub" id="ideaInfo" style="margin-top:8px"></p>
+ </section>
+ <section class="card" aria-labelledby="nt"><div class="head"><h2 id="nt">Ideas y notas</h2><span class="sync">Lo que no es tarea</span></div><div id="notes"></div></section>
+</div>
+
+<!-- CORREO -->
+<div class="view" id="v-correo" hidden>
+ <section class="card" aria-labelledby="mt">
+  <div class="head"><h2 id="mt">Del correo</h2><button class="sm" id="mailb">Revisar correo</button></div>
+  <div class="chips" id="accChips"></div>
+  <details class="accs" id="accBox"><summary>Tus cuentas ⚙︎</summary>
+   <div id="accList"></div>
+   <form class="accf" id="accForm"><input name="n" placeholder="Nombre" required maxlength="30"><input name="e" type="text" autocapitalize="off" placeholder="correo@… o @empresa.com" maxlength="120"><button class="sm go">Agregar</button></form>
+   <p class="sub" style="margin:8px 0 0">Esta app lee tu Gmail principal. Para ver aquí las otras cuentas, haz que reenvíen todo a tu Gmail principal (una sola vez por cuenta):</p>
+   <ol class="steps"><li>Entra a la otra cuenta en Gmail desde el computador.</li><li>Configuración ⚙︎ › Ver toda la configuración › Reenvío y correo POP/IMAP.</li><li>Agregar una dirección de reenvío › tu Gmail principal › te llega un código, confírmalo.</li><li>Marca "Reenviar una copia" y "conservar la copia en la bandeja". Guardar.</li></ol>
+   <p class="sub" style="margin:0 0 8px">Puedes poner varios correos separados por coma, o "@empresa.com" para todo lo que llegue a esa empresa. Si la cuenta no es Gmail (Outlook, Zoho, del dominio), busca "Reenvío" o "Forwarding" en su configuración.</p>
+  </details>
+  <p class="sub" id="mailInfo" style="margin:0 0 8px">Correos de los últimos 3 días de todas tus cuentas. Convierte en tarea lo que tengas que hacer.</p>
+  <div id="mails"></div>
+ </section>
+</div>
+</div>
+
+<nav class="tabs" role="tablist" aria-label="Secciones">
+ <button role="tab" data-v="hoy" aria-selected="true"><span>☀️</span>Hoy</button>
+ <button role="tab" data-v="hablar" aria-selected="false"><span>🎙️</span>Hablar</button>
+ <button role="tab" data-v="prox" aria-selected="false"><span>📅</span>Próximas</button>
+ <button role="tab" data-v="cierre" aria-selected="false"><span>🌙</span>Cierre</button>
+ <button role="tab" data-v="notas" aria-selected="false"><span>💡</span>Ideas</button>
+ <button role="tab" data-v="correo" aria-selected="false"><span>✉️</span>Correo</button>
+</nav>
+
+<dialog id="dlg" aria-labelledby="dlgt">
+ <form method="dialog" id="ef">
+  <h2 class="full" id="dlgt">Editar</h2>
+  <label class="full">Qué es<input name="text" required></label>
+  <label>Tipo<select name="type"><option value="todo">✓ Tarea</option><option value="med">💊 Medicamento</option><option value="call">📞 Llamada</option><option value="meet">👥 Reunión</option><option value="mail">✉️ Correo</option></select></label>
+  <label>Día<input type="date" name="date"></label>
+  <label>Hora<input type="time" name="time"></label>
+  <label>Tiempo para hacerlo<select name="dur"><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option><option value="0">No preguntarme</option></select></label>
+  <label>Se repite<select name="repeat"><option value="none">No se repite</option><option value="daily">Todos los días</option><option value="weekdays">Lunes a viernes</option><option value="weekly">Cada semana</option></select></label>
+  <label>Primer aviso<select name="remind"><option value="0">A la hora exacta</option><option value="5">5 min antes</option><option value="10">10 min antes</option><option value="30">30 min antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></label>
+  <label class="full">Nota<textarea name="note"></textarea></label>
+  <div class="full row" style="justify-content:space-between;margin-top:4px"><button type="button" id="delb" class="ghost" style="color:var(--red)">Borrar</button><div class="row"><button type="button" id="cancelb">Cancelar</button><button class="go" value="ok">Guardar</button></div></div>
+ </form>
+</dialog>
+<dialog id="ndlg" aria-labelledby="ndlgt">
+ <form method="dialog" id="nf">
+  <h2 class="full" id="ndlgt">Nota</h2>
+  <label class="full">Texto<textarea name="text" required style="min-height:160px"></textarea></label>
+  <div class="full row" style="justify-content:space-between"><button type="button" id="ndel" class="ghost" style="color:var(--red)">Borrar</button><div class="row"><button type="button" id="ncancel">Cancelar</button><button class="go" value="ok">Guardar</button></div></div>
+ </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"><span id="toastt"></span><button id="toastu" hidden>Deshacer</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="google.js"></script>
+
+</body></html>
