@@ -373,10 +373,10 @@ async function saveIdeas(){
  let ideas=[],res=[];
  try{
   if(sample){const pr=`Mariana dictó ideas hablando suelto, en español de Colombia. Sepáralas. Cada idea en una frase corta y clara, con sus palabras, sin inventar nada. Lo que sea una duda o una decisión pendiente va en "resolver". Si algo suena a tarea, déjalo igual como idea.\nResponde SOLO con JSON: {"ideas":[""],"resolver":[""]}\n\nLo que dijo:\n"""${text}"""`;
-   let v;try{v=await sample.json(pr,{modelTier:"default"})}catch(e){if(e&&e.code==="not_granted")throw e;const r=await sample(pr);const m=(r.text||"").match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):null}
+   let v;try{v=await sample.json(pr,{modelTier:"default"})}catch(e){if(e&&(e.code==="not_granted"||e.code==="bad_key"))throw e;const r=await sample(pr);const m=(r.text||"").match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):null}
    const cl=x=>Array.isArray(x)?x.map(y=>typeof y==="string"?y.trim():"").filter(Boolean).map(y=>y.slice(0,400)):[];
    if(v){ideas=cl(v.ideas);res=cl(v.resolver)}}
- }catch(e){if(e&&e.code==="not_granted"){$("ideaInfo").textContent="Necesito tu permiso para separar tus ideas. Toca otra vez y acepta.";b.disabled=false;b.textContent="💡 Guardar en Ideas";return}}
+ }catch(e){if(e&&(e.code==="not_granted"||e.code==="bad_key")){$("ideaInfo").textContent=e.code==="bad_key"?"Tu clave de Gemini no funciona. Revísala en Ajustes ⚙︎.":"Necesito tu permiso para separar tus ideas. Toca otra vez y acepta.";b.disabled=false;b.textContent="💡 Guardar en Ideas";return}}
  if(!ideas.length&&!res.length)ideas=[text.slice(0,2000)];
  const base=Date.now(),made=[];
  try{for(const [k,list] of [["idea",ideas],["resolver",res]])for(const [i,x] of list.entries()){const id="n"+(base+i).toString(36)+k[0];await put("notes",id,{text:x,kind:k,created:base+i,updated:base+i,src:"voz"});made.push(id)}}
@@ -435,7 +435,7 @@ async function organize(){
    cambiar:arr(v.cambiar).filter(c=>c&&known.has(c.id)).map(c=>({id:c.id,text:str(c.text)||null,date:D(c.date),time:T(c.time),dur:N(c.dur),repeat:R(c.repeat)})).filter(c=>c.text||c.date||c.time||c.dur||c.repeat),
    ideas:arr(v.ideas).map(str).filter(Boolean),resolver:arr(v.resolver).map(str).filter(Boolean),resumen:str(v.resumen)};
   renderOut();$("outCard").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){const c=e&&e.code;$("orgInfo").textContent=c==="not_granted"?"Necesito tu permiso para que Claude entienda lo que dices. Toca otra vez y acepta.":c==="rate_limited"?"Muchas solicitudes seguidas. Espera un minuto y vuelve a intentar.":"No pude entenderlo esta vez. Tu texto sigue ahí, intenta de nuevo."}
+ }catch(e){const c=e&&e.code;$("orgInfo").textContent=c==="not_granted"?"Necesito tu permiso para que Claude entienda lo que dices. Toca otra vez y acepta.":c==="bad_key"?"Tu clave de Gemini no funciona. Revísala en Ajustes ⚙︎ (debe empezar por AIza).":c==="rate_limited"?"Muchas solicitudes seguidas. Espera un minuto y vuelve a intentar.":"No pude entenderlo esta vez. Tu texto sigue ahí, intenta de nuevo."}
  finally{b.disabled=false;b.textContent="✨ Hacer lo que dije"}
 }
 function renderOut(){
