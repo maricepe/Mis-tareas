@@ -496,3 +496,24 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();
   let was=false;window.mtToast=x=>toast(x);dict.onState(({state})=>{const on=state==="listening";const stopped=was&&state==="idle";was=on||state==="transcribing";$("micb").setAttribute("aria-pressed",on);$("micb").textContent=on?"⏹ Parar":state==="transcribing"?"Transcribiendo…":"🎙️ Empezar a hablar";$("ideaMic").setAttribute("aria-pressed",on);$("ideaMic").textContent=on?"⏹ Parar":state==="transcribing"?"Transcribiendo…":"🎙️ Grabar idea";if(stopped&&!inIdeas()&&talk.value.trim()&&sample&&!org)organize()})}
 })();
 }
+
+/* iPhone (app en pantalla de inicio): después de cerrar el teclado, iOS a veces deja la barra de abajo subida. La bajamos a su sitio. */
+(function(){
+ const nav=document.querySelector("nav.tabs");if(!nav)return;
+ const st=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+ if(!st)return;
+ const fix=()=>{
+  const a=document.activeElement,typing=a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);
+  let g=typing?0:Math.round(screen.height-window.innerHeight);
+  if(g<40||g>screen.height/2)g=0;
+  nav.style.transform=g?"translateY("+g+"px)":"";
+ };
+ const later=()=>{setTimeout(()=>{window.scrollTo(window.scrollX,window.scrollY);fix()},350)};
+ window.addEventListener("resize",fix);
+ window.visualViewport&&visualViewport.addEventListener("resize",fix);
+ document.addEventListener("focusout",later);
+ document.addEventListener("focusin",fix);
+ window.addEventListener("pageshow",later);
+ document.addEventListener("visibilitychange",later);
+ fix();
+})();
