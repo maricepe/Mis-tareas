@@ -87,12 +87,12 @@ async function gemini(prompt,json){
  if(!conn.geminiKey)throw {code:"no_key"};
  const body=JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.2,...(json?{responseMimeType:"application/json"}:{})}});
  let last="tool_error";
- for(const m of ["gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.5-flash"]){
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":conn.geminiKey.trim()},body});
+ for(const m of ["gemini-3.5-flash","gemini-3-flash-preview","gemini-3.1-flash-lite","gemini-flash-latest","gemini-3.5-flash-lite","gemini-flash-lite-latest"]){
+  let r;try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":conn.geminiKey.trim()},body,signal:AbortSignal.timeout?AbortSignal.timeout(30000):undefined})}catch(e){last="tool_error";continue}
   if(r.ok){const j=await r.json();return ((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("")}
   if(r.status===400||r.status===401||r.status===403)throw {code:"bad_key"};
   last=r.status===429?"rate_limited":"tool_error";
-  await new Promise(z=>setTimeout(z,800));
+  if(r.status===404)continue;await new Promise(z=>setTimeout(z,400));
  }
  throw {code:last};
 }
