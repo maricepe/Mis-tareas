@@ -85,12 +85,16 @@ const mcp={async callTool(server,tool,args){
 /* ---------- sample: Gemini (gratis con clave de Google AI Studio) ---------- */
 async function gemini(prompt,json){
  if(!conn.geminiKey)throw {code:"no_key"};
- const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":conn.geminiKey},
-  body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.2,...(json?{responseMimeType:"application/json"}:{})}})});
- if(r.status===429)throw {code:"rate_limited"};
- if(r.status===400||r.status===403)throw {code:"bad_key"};
- if(!r.ok)throw {code:"tool_error"};
- const j=await r.json();return ((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("");
+ const body=JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.2,...(json?{responseMimeType:"application/json"}:{})}});
+ let last="tool_error";
+ for(const m of ["gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.5-flash"]){
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":conn.geminiKey.trim()},body});
+  if(r.ok){const j=await r.json();return ((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("")}
+  if(r.status===400||r.status===401||r.status===403)throw {code:"bad_key"};
+  last=r.status===429?"rate_limited":"tool_error";
+  await new Promise(z=>setTimeout(z,800));
+ }
+ throw {code:last};
 }
 const sample=async p=>({text:await gemini(p,false)});
 sample.json=async p=>{const t=await gemini(p,true);try{return JSON.parse(t)}catch(e){const m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw {code:"bad"}}};
