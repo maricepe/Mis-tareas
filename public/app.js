@@ -59,6 +59,8 @@ function parse(raw){
 
 /* ---------- reglas ---------- */
 const rep=t=>t.repeat&&t.repeat!=="none";
+// tareas simples (rutinas, vitaminas, ejercicio): no van al calendario ni a los recordatorios
+const simple=t=>rep(t)||t.type==="med"||/vitamin|ejercicio|gimnasio|\bgym\b|tomar agua/i.test(t.text||"");
 function occursOn(t,ds){if(!t.date||ds<t.date)return false;if(t.repeat==="daily")return true;
  const d=new Date(ds+"T12:00:00");if(t.repeat==="weekdays"){const w=d.getDay();return w>0&&w<6}
  if(t.repeat==="weekly")return d.getDay()===new Date(t.date+"T12:00:00").getDay();return ds===t.date}
@@ -73,7 +75,7 @@ function addMinHM(t,mins){const [h,m]=t.split(":").map(Number);const x=h*60+m+mi
 function taskLi(t,ds){
  const [ic,lab,cls]=TY[t.type]||TY.todo;const done=isDone(t,ds||t.date);
  const late=!done&&ds===iso(new Date())&&t.time&&t.time<nowHM();
- const bell=t.time?(t.gcalId?`<span class="bell">🔔 ${esc(remTxt(t.remind))}${durOf(t)?" · te pregunto en "+esc(durTxt(durOf(t))):""}</span>`:`<span class="bell off">🔕 sin aviso todavía</span>`):"";
+ const bell=t.time&&!simple(t)?(t.gcalId?`<span class="bell">🔔 ${esc(remTxt(t.remind))}${durOf(t)?" · te pregunto en "+esc(durTxt(durOf(t))):""}</span>`:`<span class="bell off">🔕 sin aviso todavía</span>`):"";
  const mail=t.mailUrl&&/^https:\/\//.test(t.mailUrl)?`<a class="bell" href="${esc(t.mailUrl)}" target="_blank" rel="noopener">abrir correo</a>`:"";
  const carry=t.carried?`<span class="carry">↪ pasada ${t.carried===1?"1 vez":esc(t.carried)+" veces"}</span>`:"";
  return `<li class="task${done?" done":""}"><button class="chk" data-done="${esc(t.id)}" data-ds="${esc(ds||"")}" aria-pressed="${done}" aria-label="${done?"Desmarcar":"Marcar hecha"}: ${esc(t.text)}"></button>
@@ -154,7 +156,8 @@ async function checkEvent(t,ds,at){
 }
 // crea o rehace los avisos de una tarea. t se modifica y se guarda.
 async function syncTask(id,t,old){
- if(!mcp){if(t.time)setSync(false,"Conecta Google Calendar en Ajustes ⚙︎ para recibir avisos");return}
+ if(!mcp){if(t.time&&!simple(t))setSync(false,"Conecta Google Calendar en Ajustes ⚙︎ para recibir avisos");return}
+ if(simple(t)){if(t.gcalId||t.checkId){await gDel(t.gcalId);await gDel(t.checkId);t.gcalId=null;t.checkId=null;await put("tasks",id,t)}return}
  const keys=["text","date","time","repeat","remind","type","note","dur"];
  const same=old&&old.gcalId&&keys.every(k=>String(old[k]??"")===String(t[k]??""));
  try{
@@ -166,7 +169,7 @@ async function syncTask(id,t,old){
 }
 // el aviso "¿ya lo hiciste?" de hoy (o del día de la tarea)
 async function ensureCheck(t){
- if(!mcp||!t.time||!t.date||!durOf(t))return;
+ if(!mcp||!t.time||!t.date||!durOf(t)||simple(t))return;
  const td=iso(new Date());const ds=rep(t)?td:t.date;
  if(rep(t)&&!occursOn(t,td))return;if(isDone(t,ds)||skipped(t,ds))return;
  if(t.checkId&&t.checkDay===ds)return;
@@ -192,7 +195,34 @@ async function nightEvent(){
   await saveCfg({nightId:id,nightDay:td,nightAt:cfg.night},true);
  }catch(e){if(e&&e.code==="tool_error"&&cfg.nightDay===td){cfg.nightDay=null;}else setSync(false,gErr(e))}
 }
-let nightT=null;function nightSoon(){clearTimeout(nightT);nightT=setTimeout(nightEvent,4000)}
+let nightT=null;function nightSoon(){clearTimeout(nightT);nightT=setTimeout(async()=>{await nightEvent();await nagSync()},4000)}
+
+/* ---------- recordatorio cada 2 horas con lo que falta hoy ---------- */
+const NAG_FROM=9,NAG_TO=19,NAG_EVERY=2;
+function pendingNow(){const td=iso(new Date());return tasks.filter(t=>!simple(t)&&!t.done&&(!t.date||t.date<=td))}
+function nagText(list){const n=list.length,names=list.map(t=>t.text);
+ let s=`📌 ${n} pendiente${n>1?"s":""}: `+names.join(" · ");if(s.length>95)s=s.slice(0,93)+"…";
+ return {summary:s,description:"Lo que te falta hoy:\n"+names.map(x=>"• "+x).join("\n")+"\n\nMárcalas como hechas en la app y dejo de recordártelas."+link("hoy")}}
+let nagBusy=false;
+async function nagSync(){
+ if(!mcp||!ready||nagBusy)return;nagBusy=true;
+ try{
+  const td=iso(new Date()),now=nowHM(),prev=cfg.nag||{};
+  if(prev.day&&prev.day!==td)for(const id of Object.values(prev.ids||{}))await gDel(id);
+  const ids=prev.day===td?{...(prev.ids||{})}:{};let key=prev.day===td?prev.key:"";
+  const list=pendingNow(),slots=[];
+  for(let h=NAG_FROM;h<=NAG_TO;h+=NAG_EVERY){const sl=pad(h)+":00";if(sl>now)slots.push(sl)}
+  if(!list.length){for(const sl of Object.keys(ids))if(sl>now){await gDel(ids[sl]);delete ids[sl]}key=""}
+  else{const x=nagText(list),k=x.description;
+   for(const sl of slots){
+    const mk=()=>gNew({...x,startTime:stamp(td,sl),endTime:stamp(td,sl,10),overrideReminders:[{method:"popup",minutes:0}],colorId:"11"});
+    if(!ids[sl])ids[sl]=await mk();
+    else if(k!==key){try{await mcp.callTool("Google Calendar","update_event",{eventId:ids[sl],...x,notificationLevel:"NONE"})}catch(e){ids[sl]=await mk()}}
+   }
+   key=k}
+  await saveCfg({nag:{day:td,ids,key}},true);
+ }catch(e){setSync(false,gErr(e))}finally{nagBusy=false}
+}
 
 /* ---------- arreglos del día: pasar lo atrasado, crear avisos que falten ---------- */
 let dailyRan=false;
@@ -206,9 +236,10 @@ async function daily(){
   await put("tasks",t.id,c);if(c.time)await syncTask(t.id,c,old);
  }
  if(mcp){for(const t of tasks){if(t.done||handled.has(t.id))continue;const c=strip(t);
+   if(simple(c)){if(c.gcalId||c.checkId){await gDel(c.gcalId);await gDel(c.checkId);c.gcalId=null;c.checkId=null;await put("tasks",t.id,c)}continue}
    if(c.time&&c.date&&!c.gcalId&&(rep(c)||c.date>=td)){await syncTask(t.id,c,null);continue}
    const had=c.checkId;await ensureCheck(c).catch(()=>{});if(c.checkId!==had)await put("tasks",t.id,c)}
-  await morningEvent();await nightEvent();}
+  await morningEvent();await nightEvent();await nagSync();}
  if(cfg.lastOpen!==td)saveCfg({lastOpen:td},true);
 }
 
@@ -296,7 +327,7 @@ cf.onsubmit=async e=>{e.preventDefault();const raw=$("capt").value.trim();if(!ra
  if(capType==="note"){const id="n"+Date.now().toString(36);await put("notes",id,{text:raw,created:Date.now(),updated:Date.now()});$("capt").value="";toast("Nota guardada",()=>del("notes",id));return}
  const p=parse(raw),manual=!$("more").hidden;
  const t={text:p.text,type:capType,date:(manual&&cf.date.value)||p.date||null,time:(manual&&cf.time.value)||p.time||null,repeat:manual?cf.repeat.value:p.repeat,remind:+cf.remind.value||0,dur:manual&&cf.dur.value!==""?+cf.dur.value:(p.dur??(DUR[capType]||180)),note:"",done:false,doneOn:{},created:Date.now(),src:pendingMail?"gmail":"app",mailUrl:pendingMail||null};
- if((t.time||rep(t))&&!t.date)t.date=iso(new Date());
+ if(!t.date)t.date=iso(new Date());
  const id="t"+Date.now().toString(36);
  await put("tasks",id,t);
  $("capt").value="";$("guess").innerHTML="";typeTouched=false;setType("todo");pendingMail=null;cf.date.value="";cf.time.value="";cf.repeat.value="none";cf.dur.value="";$("more").hidden=true;$("moreb").setAttribute("aria-expanded","false");
@@ -455,7 +486,7 @@ $("orgb").onclick=organize;
 $("discardOut").onclick=()=>{org=null;renderOut()};
 $("saveOut").onclick=async()=>{if(!org)return;const b=$("saveOut");b.disabled=true;const base=Date.now(),td=iso(new Date());const find=id=>tasks.find(t=>t.id===id);let c=0;
  try{
- for(const [i,x] of org.tareas.entries()){const t={text:x.text,type:x.type,date:x.date||((x.time||x.repeat!=="none")?td:null),time:x.time,repeat:x.repeat,remind:0,dur:x.dur??(DUR[x.type]||180),note:"",done:false,doneOn:{},created:base+i,src:"voz"};const id="t"+(base+i).toString(36);await put("tasks",id,t);if(t.time)await syncTask(id,t,null);c++}
+ for(const [i,x] of org.tareas.entries()){const t={text:x.text,type:x.type,date:x.date||td,time:x.time,repeat:x.repeat,remind:0,dur:x.dur??(DUR[x.type]||180),note:"",done:false,doneOn:{},created:base+i,src:"voz"};const id="t"+(base+i).toString(36);await put("tasks",id,t);if(t.time)await syncTask(id,t,null);c++}
  for(const id of org.hechas){const t=find(id);if(t){await markDone(t,td,true);c++}}
  for(const id of org.manana){const t=find(id);if(t){await toTomorrow(t,true);c++}}
  for(const ch of org.cambiar){const t=find(ch.id);if(!t)continue;const old={...strip(t)},n={...old};for(const k of ["text","date","time","dur","repeat"])if(ch[k]!=null)n[k]=ch[k];if(n.time&&!n.date)n.date=td;await put("tasks",t.id,n);await syncTask(t.id,n,old);c++}
