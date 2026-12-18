@@ -1,0 +1,5 @@
+{
+  "uid": "PEGA_AQUI_TU_UID_DE_FIREBASE",
+  "chats": ["Nombre del chat 1", "Nombre del grupo 2", "573001234567"],
+  "esperaSegundos": 120
+}

@@ -1,0 +1,13 @@
+{
+  "name": "whatsapp-lector",
+  "private": true,
+  "type": "module",
+  "description": "Lee 3 chats de WhatsApp y pone las tareas en Mis tareas",
+  "scripts": { "start": "node lector.js", "chats": "node lector.js --chats" },
+  "dependencies": {
+    "baileys": "7.2.4",
+    "firebase-admin": "^14.7.0",
+    "pino": "^10.0.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

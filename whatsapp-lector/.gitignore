@@ -1,0 +1,5 @@
+node_modules/
+sesion/
+estado.json
+config.json
+clave-firebase.json
